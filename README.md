@@ -30,22 +30,27 @@ Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
 # Upgrade pip and install Python dependencies
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
-# Install requests (used by backend tools)
-.\.venv\Scripts\python.exe -m pip install requests
 ```
 
-2) Start the mock bank service (port 9000)
+2) Start services
+
+We include a PowerShell helper that launches mockbank, backend, and the frontend in separate windows. From the repository root run:
 
 ```powershell
-# Run in foreground (useful for logs)
-.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir mockbank --host 127.0.0.1 --port 9000 --reload
+# Recommended (runs all services in separate windows)
+powershell -ExecutionPolicy Bypass -File .\start-all.ps1
 
-# Or start in background from repo root
-Start-Process -NoNewWindow -FilePath .\.venv\Scripts\python.exe -ArgumentList '-m','uvicorn','main:app','--host','127.0.0.1','--port','9000','--reload' -WorkingDirectory "$PWD\mockbank"
+# Or start services individually (foreground)
+# Mockbank (9000)
+.\.venv\Scripts\python.exe -m uvicorn mockbank.main:app --reload --host 127.0.0.1 --port 9000
 
-# Verify
-Invoke-RestMethod http://localhost:9000/accounts/summary | ConvertTo-Json -Depth 4
+# Backend (8000)
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+
+# Frontend (3000)
+cd frontend
+npm install
+npm run dev
 ```
 
 3) Start the backend (port 8000)
@@ -76,7 +81,11 @@ Notes and troubleshooting
 - If services stop unexpectedly, re-launch them using the `Start-Process` commands with the appropriate working directory.
 
 Optional
-- I can create a `start-all.ps1` helper to launch mockbank, backend, and frontend in separate windows. Ask and I will add it.
+- `start-all.ps1` — helper to launch mockbank, backend, and frontend in separate PowerShell windows. If PowerShell blocks scripts, run it with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-all.ps1
+```
 
 If something fails, paste terminal logs and I’ll help diagnose.
 # Banking Agent — Mock Bank Service
